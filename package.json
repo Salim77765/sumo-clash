@@ -1,0 +1,23 @@
+{
+  "name": "sumo-clash",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sumo Clash: a phone-friendly multiplayer sumo party game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tools/test-sim.js && node tools/test-ws.js && node tools/test-client.js",
+    "android:sync": "cap sync android",
+    "android:apk": "cap sync android && cd android && gradlew assembleDebug"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

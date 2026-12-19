@@ -1,0 +1,15 @@
+{
+  "appId": "com.sumoclash.app",
+  "appName": "Sumo Clash",
+  "webDir": "app",
+  "server": {
+    "allowNavigation": [
+      "192.168.*.*",
+      "10.*.*.*",
+      "172.*.*.*",
+      "localhost",
+      "127.0.0.1",
+      "*"
+    ]
+  }
+}
