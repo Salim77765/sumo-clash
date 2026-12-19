@@ -14,105 +14,51 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    text-align: center;
     padding: 24px;
   }
-  .card {
-    width: 100%;
-    max-width: 420px;
-    background: #2b1d10;
-    border: 3px solid #8a5a2b;
-    border-radius: 16px;
-    padding: 28px 24px;
-    text-align: center;
-    box-shadow: 0 8px 0 #120b06;
-  }
-  h1 { font-size: 34px; letter-spacing: 2px; color: #ffd76a; margin-bottom: 6px; }
-  p.sub { color: #c9a06a; font-size: 14px; margin-bottom: 20px; }
-  label { display: block; font-size: 13px; color: #c9a06a; margin-bottom: 6px; text-align: left; }
-  input {
-    width: 100%;
-    padding: 14px;
+  h1 { font-size: 40px; letter-spacing: 3px; color: #ffd76a; margin-bottom: 12px; }
+  #status { font-size: 15px; color: #c9a06a; }
+  #retry { display: none; margin-top: 20px; }
+  #retry button {
+    padding: 14px 28px;
     font-size: 17px;
-    border-radius: 10px;
-    border: 2px solid #8a5a2b;
-    background: #1a120b;
-    color: #f5e6c8;
-    margin-bottom: 16px;
-  }
-  button {
-    width: 100%;
-    padding: 16px;
-    font-size: 19px;
     font-weight: 700;
-    letter-spacing: 1px;
     border: none;
     border-radius: 10px;
     background: #e8b64c;
     color: #2b1d10;
-    box-shadow: 0 4px 0 #8a5a2b;
   }
-  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a5a2b; }
-  .hint { margin-top: 14px; font-size: 12px; color: #8a6a45; line-height: 1.5; }
-  #status { margin-top: 12px; font-size: 14px; color: #ff9d5c; min-height: 20px; }
 </style>
 </head>
 <body>
-  <div class="card">
+  <div>
     <h1>SUMO CLASH</h1>
-    <p class="sub">Enter the address of your game server</p>
-    <form id="form">
-      <label for="url">Server address</label>
-      <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="http://192.168.0.2:3000">
-      <button type="submit">CONNECT</button>
-    </form>
-    <div id="status"></div>
-    <p class="hint">Same Wi-Fi as the computer running the server.<br>Example: http://192.168.0.2:3000</p>
+    <div id="status">Connecting…</div>
+    <div id="retry"><button id="retryBtn">Retry</button></div>
   </div>
 <script>
 (function () {
-  var KEY = 'sumoServerUrl';
-  var DEFAULT_URL = 'http://192.168.0.2:3000';
-  var input = document.getElementById('url');
+  var SERVER = 'https://sumo-clash.onrender.com';
   var status = document.getElementById('status');
-  var form = document.getElementById('form');
-  var saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  input.value = saved || DEFAULT_URL;
+  var retry = document.getElementById('retry');
 
-  function normalize(raw) {
-    var v = (raw || '').trim();
-    if (!v) return null;
-    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
-    try {
-      var u = new URL(v);
-      if (!u.hostname) return null;
-      return u.origin;
-    } catch (e) { return null; }
+  function connect() {
+    status.textContent = 'Connecting…';
+    retry.style.display = 'none';
+    window.location.href = SERVER + '/';
   }
 
-  function connect(url, manual) {
-    var u = normalize(url);
-    if (!u) {
-      status.textContent = 'That does not look like a valid address.';
-      return;
-    }
-    try { localStorage.setItem(KEY, u); } catch (e) {}
-    status.textContent = 'Connecting to ' + u + ' ...';
-    window.location.href = u + '/';
-  }
+  // If the WebView reports an error page we never see it (it's a native error),
+  // so also offer retry if the page stays here too long.
+  var timer = setTimeout(function () {
+    status.textContent = 'Could not reach the server. Check your internet connection.';
+    retry.style.display = 'block';
+  }, 20000);
 
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    connect(input.value, true);
-  });
-
-  // Auto-connect to the saved server; tap CONNECT to change it instead.
-  if (saved) {
-    var timer = setTimeout(function () { connect(saved); }, 1200);
-    form.addEventListener('submit', function () { clearTimeout(timer); });
-    status.textContent = 'Auto-connecting in 1s — edit the address to change server.';
-  }
+  window.addEventListener('pagehide', function () { clearTimeout(timer); });
+  document.getElementById('retryBtn').addEventListener('click', connect);
+  connect();
 })();
 </script>
 </body>

@@ -667,3 +667,25 @@ input:focus { border-color: var(--accent); }
   .logo-kanji { display: none; }
   .logo { margin-top: 0; }
 }
+
+/* Landscape phones: slim the HUD down so the ring can use the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scoreboard {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 2px 8px;
+  }
+  .sb-info { font-size: 9px; padding: 1px 8px; letter-spacing: 1px; }
+  .sb { font-size: 11px; padding: 2px 8px 2px 5px; gap: 5px; }
+  .sb .dot { width: 10px; height: 10px; }
+  .sb .nm { max-width: 64px; }
+  .sb .pips i { width: 6px; height: 6px; }
+  .tech-btn { width: 62px; height: 62px; }
+  .tech-btn svg { width: 23px; height: 23px; }
+  .tech-label { font-size: 9px; }
+  .tech-cd { font-size: 17px; }
+  .mini-btn { padding: 5px 10px; font-size: 11px; }
+}

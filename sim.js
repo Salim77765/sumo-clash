@@ -18,6 +18,7 @@ const WIN_POINTS = 3;
 const COUNTDOWN = 2.8;
 const MAX_KB = 760;
 const OUT_GRACE = 2;
+const SUDDEN_DEATH = 45;
 
 const LEVELS = [
   { id: 'dohyo', name: 'Classic Dohyo', desc: 'The clay ring. A fair fight.', ring: 200, grip: 1, slide: 1, shrink: 9, shrinkDelay: 16, minRing: 138 },
@@ -176,6 +177,19 @@ class Game {
     this.collide();
     this.checkOut();
     this.checkEnd();
+    // Sudden death: if the round drags on (e.g. everyone is stuck inside the
+    // minimum ring), the survivor closest to the center wins by judge's decision.
+    if (this.phase === 'play' && this.time > SUDDEN_DEATH) {
+      let best = null, bd = Infinity;
+      for (const p of this.players) {
+        if (!p.alive) continue;
+        const d = p.x * p.x + p.y * p.y;
+        if (d < bd) { bd = d; best = p; }
+      }
+      this.winner = best ? best.id : null;
+      this.phase = 'over';
+      this.events.push({ t: 'roundEnd', winner: this.winner });
+    }
   }
 
   collide() {

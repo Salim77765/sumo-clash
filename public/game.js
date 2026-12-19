@@ -1049,91 +1049,114 @@
 
   const vf = { cx: 0, cy: 0, s: 1, shx: 0, shy: 0 };
 
-  function drawArena(c, lvl, th, ringR, now, s) {
+  // The platform, floor and decor never change during a level, so render them
+  // once into an offscreen canvas (in arena units) and blit it each frame.
+  const arenaCache = new Map();
+
+  function getArenaBase(lvl, th) {
+    const hit = arenaCache.get(lvl.id);
+    if (hit) return hit;
     const base = lvl.ring;
     const platR = base + 15;
+    const E = base + 60;
+    const px = Math.ceil(E * 3.2);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = px;
+    const g = cv.getContext('2d');
+    g.scale(px / (E * 2), px / (E * 2));
+    g.translate(E, E);
 
     // platform drop shadow
-    c.fillStyle = 'rgba(0,0,0,.45)';
-    c.beginPath(); c.arc(0, 9, platR + 2, 0, TAU); c.fill();
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    g.beginPath(); g.arc(0, 9, platR + 2, 0, TAU); g.fill();
     // platform rim
-    const rim = c.createLinearGradient(0, -platR, 0, platR);
+    const rim = g.createLinearGradient(0, -platR, 0, platR);
     rim.addColorStop(0, th.rim[0]);
     rim.addColorStop(1, th.rim[1]);
-    c.fillStyle = rim;
-    c.beginPath(); c.arc(0, 0, platR, 0, TAU); c.fill();
-    c.lineWidth = 3 / s;
-    c.strokeStyle = 'rgba(0,0,0,.35)';
-    c.stroke();
+    g.fillStyle = rim;
+    g.beginPath(); g.arc(0, 0, platR, 0, TAU); g.fill();
+    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(0,0,0,.35)';
+    g.stroke();
 
     // floor surface
-    c.save();
-    c.beginPath(); c.arc(0, 0, base, 0, TAU); c.clip();
-    const sg = c.createRadialGradient(-base * 0.22, -base * 0.28, base * 0.08, 0, 0, base);
+    g.save();
+    g.beginPath(); g.arc(0, 0, base, 0, TAU); g.clip();
+    const sg = g.createRadialGradient(-base * 0.22, -base * 0.28, base * 0.08, 0, 0, base);
     sg.addColorStop(0, th.surf[0]);
     sg.addColorStop(0.55, th.surf[1]);
     sg.addColorStop(1, th.surf[2]);
-    c.fillStyle = sg;
-    c.fillRect(-base, -base, base * 2, base * 2);
+    g.fillStyle = sg;
+    g.fillRect(-base, -base, base * 2, base * 2);
 
     if (lvl.id === 'dohyo' || lvl.id === 'tiny') {
-      c.fillStyle = '#3a2412';
+      g.fillStyle = '#3a2412';
       for (const d of decor.speckles) {
-        c.globalAlpha = d.a;
-        c.beginPath(); c.arc(d.x * base, d.y * base, d.s, 0, TAU); c.fill();
+        g.globalAlpha = d.a;
+        g.beginPath(); g.arc(d.x * base, d.y * base, d.s, 0, TAU); g.fill();
       }
-      c.globalAlpha = 1;
+      g.globalAlpha = 1;
       // center start lines (shikiri-sen)
-      c.strokeStyle = 'rgba(255,255,255,.55)';
-      c.lineWidth = 3.2;
-      c.lineCap = 'round';
-      c.beginPath(); c.moveTo(-11, -15); c.lineTo(-11, 15); c.moveTo(11, -15); c.lineTo(11, 15); c.stroke();
-      c.strokeStyle = 'rgba(60, 35, 15, .22)';
-      c.lineWidth = 2;
-      c.beginPath(); c.arc(0, 0, base * 0.82, 0, TAU); c.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.55)';
+      g.lineWidth = 3.2;
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-11, -15); g.lineTo(-11, 15); g.moveTo(11, -15); g.lineTo(11, 15); g.stroke();
+      g.strokeStyle = 'rgba(60, 35, 15, .22)';
+      g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, base * 0.82, 0, TAU); g.stroke();
     }
     if (lvl.id === 'tiny') {
-      c.strokeStyle = 'rgba(255, 232, 150, .6)';
-      c.lineWidth = 3;
-      c.beginPath(); c.arc(0, 0, base * 0.86, 0, TAU); c.stroke();
-      c.lineWidth = 2;
+      g.strokeStyle = 'rgba(255, 232, 150, .6)';
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, base * 0.86, 0, TAU); g.stroke();
+      g.lineWidth = 2;
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * TAU;
-        c.beginPath();
-        c.moveTo(Math.cos(a) * base * 0.87, Math.sin(a) * base * 0.87);
-        c.lineTo(Math.cos(a) * base * 0.93, Math.sin(a) * base * 0.93);
-        c.stroke();
+        g.beginPath();
+        g.moveTo(Math.cos(a) * base * 0.87, Math.sin(a) * base * 0.87);
+        g.lineTo(Math.cos(a) * base * 0.93, Math.sin(a) * base * 0.93);
+        g.stroke();
       }
     }
     if (lvl.id === 'ice') {
-      c.strokeStyle = 'rgba(255,255,255,.55)';
-      c.lineWidth = 2;
-      c.lineCap = 'round';
-      c.lineJoin = 'round';
+      g.strokeStyle = 'rgba(255,255,255,.55)';
+      g.lineWidth = 2;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
       for (const cr of decor.cracks) {
-        c.beginPath();
-        cr.forEach((pt, i) => { if (i === 0) c.moveTo(pt[0], pt[1]); else c.lineTo(pt[0], pt[1]); });
-        c.stroke();
+        g.beginPath();
+        cr.forEach((pt, i) => { if (i === 0) g.moveTo(pt[0], pt[1]); else g.lineTo(pt[0], pt[1]); });
+        g.stroke();
       }
-      c.fillStyle = 'rgba(255,255,255,.5)';
+      g.fillStyle = 'rgba(255,255,255,.5)';
       for (const d of decor.speckles) {
-        c.globalAlpha = d.a * 2.2;
-        c.beginPath(); c.arc(d.x * base, d.y * base, d.s * 0.8, 0, TAU); c.fill();
+        g.globalAlpha = d.a * 2.2;
+        g.beginPath(); g.arc(d.x * base, d.y * base, d.s * 0.8, 0, TAU); g.fill();
       }
-      c.globalAlpha = 1;
+      g.globalAlpha = 1;
     }
     if (lvl.id === 'shrink') {
-      c.strokeStyle = 'rgba(255, 150, 90, .5)';
-      c.lineWidth = 2.4;
-      c.lineCap = 'round';
-      c.lineJoin = 'round';
+      g.strokeStyle = 'rgba(255, 150, 90, .5)';
+      g.lineWidth = 2.4;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
       for (const cr of decor.cracks) {
-        c.beginPath();
-        cr.forEach((pt, i) => { if (i === 0) c.moveTo(pt[0], pt[1]); else c.lineTo(pt[0], pt[1]); });
-        c.stroke();
+        g.beginPath();
+        cr.forEach((pt, i) => { if (i === 0) g.moveTo(pt[0], pt[1]); else g.lineTo(pt[0], pt[1]); });
+        g.stroke();
       }
     }
-    c.restore();
+    g.restore();
+
+    const out = { cv, E };
+    arenaCache.set(lvl.id, out);
+    return out;
+  }
+
+  function drawArena(c, lvl, th, ringR, now) {
+    const base = lvl.ring;
+    const { cv, E } = getArenaBase(lvl, th);
+    c.drawImage(cv, -E, -E, E * 2, E * 2);
 
     // dark area outside the current ring when it has shrunk
     if (lvl.id === 'shrink' && ringR < base - 0.4) {
@@ -1388,9 +1411,27 @@
     }
   }
 
+  // Screen space reserved for HUD elements, measured from the real layout so
+  // landscape phones can use nearly the full height for the ring.
+  function measureInsets(W, H) {
+    let top = 10, bottom = 10, measured = false;
+    if (screens.hud.classList.contains('hidden')) return { top, bottom };
+    const zoneL = W * 0.3, zoneR = W * 0.7;
+    for (const id of ['scoreboard', 'tech-buttons', 'btn-hud-leave']) {
+      const el = $(id);
+      if (typeof el.getBoundingClientRect !== 'function') continue;
+      const r = el.getBoundingClientRect();
+      measured = true;
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.bottom <= H * 0.45) top = Math.max(top, r.bottom + 8);
+      else if (r.left < zoneR && r.right > zoneL) bottom = Math.max(bottom, H - r.top + 8);
+    }
+    return measured ? { top, bottom } : { top: 84, bottom: 116 };
+  }
+
   function draw(now, dt) {
     const W = window.innerWidth, H = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
@@ -1411,11 +1452,10 @@
     c.fillStyle = bg;
     c.fillRect(0, 0, W, H);
 
-    const topH = 84;
-    const bottomH = 116;
-    const availH = Math.max(120, H - topH - bottomH);
+    const ins = measureInsets(W, H);
+    const availH = Math.max(120, H - ins.top - ins.bottom);
     const cx = W / 2;
-    const cy = topH + availH / 2;
+    const cy = ins.top + availH / 2;
     const s = Math.min((W - 20) / 450, availH / 450);
 
     const glow = c.createRadialGradient(cx, cy, 10, cx, cy, Math.max(W, H) * 0.62);
@@ -1438,7 +1478,7 @@
     c.translate(cx + shx, cy + shy);
     c.scale(s, s);
 
-    drawArena(c, lvl, th, ringR, now, s);
+    drawArena(c, lvl, th, ringR, now);
     drawFx(c);
     c.restore();
 
